@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reusable Flip Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent;
+    padding: 16px 8px;
+  }
+
+  .card-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .flip-card {
+    width: 320px;
+    height: 220px;
+    perspective: 1000px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+  }
+
+  .flip-card:focus-visible .flip-inner {
+    outline: 3px solid #6A62D9;
+    outline-offset: 4px;
+    border-radius: 16px;
+  }
+
+  .flip-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.55s cubic-bezier(0.4, 0.0, 0.2, 1);
+    transform-style: preserve-3d;
+  }
+
+  .flip-card.flipped .flip-inner {
+    transform: rotateY(180deg);
+  }
+
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Front: dark purple */
+  .flip-front {
+    background: #4A4399;
+    background: linear-gradient(145deg, #554CB3 0%, #423B8C 100%);
+    color: #ffffff;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .flip-front .emoji {
+    font-size: 40px;
+    line-height: 1;
+  }
+
+  .flip-front .term {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .flip-front .hint {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Back: white surface, purple frame */
+  .flip-back {
+    background: #ffffff;
+    border: 2px solid #6A62D9;
+    color: #2A2640;
+    transform: rotateY(180deg);
+  }
+
+  .flip-back .back-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6A62D9;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+
+  .flip-back .definition {
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .flip-back .definition strong {
+    color: #4A4399;
+  }
+
+  .error-message {
+    color: #2A2640;
+    font-size: 15px;
+    line-height: 1.4;
+    text-align: center;
+    padding: 24px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flip-inner { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card-row" id="card-row" aria-live="polite"></div>
+
+<script>
+  const ALLOWED_INLINE_TAGS = new Set(['STRONG', 'EM', 'B', 'I', 'CODE', 'BR']);
+
+  function sanitizeHtml(html) {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+
+    template.content.querySelectorAll('*').forEach((node) => {
+      if (!ALLOWED_INLINE_TAGS.has(node.tagName)) {
+        const text = document.createTextNode(node.textContent);
+        node.replaceWith(text);
+      } else {
+        [...node.attributes].forEach((attribute) => node.removeAttribute(attribute.name));
+      }
+    });
+
+    return template.innerHTML;
+  }
+
+  function getParams() {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      data: params.get('data') || 'cards/unit4.json',
+      set: params.get('set') || 'filters'
+    };
+  }
+
+  function toggleCard(card) {
+    card.classList.toggle('flipped');
+    card.setAttribute('aria-pressed', card.classList.contains('flipped'));
+  }
+
+  function createCard(cardData) {
+    const button = document.createElement('button');
+    button.className = 'flip-card';
+    button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => toggleCard(button));
+
+    const inner = document.createElement('div');
+    inner.className = 'flip-inner';
+
+    const front = document.createElement('div');
+    front.className = 'flip-face flip-front';
+
+    if (cardData.front && cardData.front.emoji) {
+      const emoji = document.createElement('div');
+      emoji.className = 'emoji';
+      emoji.setAttribute('aria-hidden', 'true');
+      emoji.textContent = cardData.front.emoji;
+      front.appendChild(emoji);
+    }
+
+    const term = document.createElement('div');
+    term.className = 'term';
+    term.textContent = cardData.front?.term || '';
+    front.appendChild(term);
+
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = cardData.front?.hint || 'Click to flip';
+    front.appendChild(hint);
+
+    const back = document.createElement('div');
+    back.className = 'flip-face flip-back';
+
+    const backLabel = document.createElement('div');
+    backLabel.className = 'back-label';
+    backLabel.textContent = cardData.back?.label || cardData.front?.term || '';
+    back.appendChild(backLabel);
+
+    const definition = document.createElement('div');
+    definition.className = 'definition';
+    definition.innerHTML = sanitizeHtml(cardData.back?.definition || '');
+    back.appendChild(definition);
+
+    inner.appendChild(front);
+    inner.appendChild(back);
+    button.appendChild(inner);
+
+    return button;
+  }
+
+  function showError(message) {
+    const row = document.getElementById('card-row');
+    row.innerHTML = '';
+    const error = document.createElement('div');
+    error.className = 'error-message';
+    error.textContent = message;
+    row.appendChild(error);
+  }
+
+  async function loadCards() {
+    const { data, set } = getParams();
+    const row = document.getElementById('card-row');
+
+    try {
+      const response = await fetch(data);
+      if (!response.ok) {
+        throw new Error('Could not load card data.');
+      }
+
+      const allData = await response.json();
+      const selectedSet = allData.sets?.[set];
+
+      if (!selectedSet || !Array.isArray(selectedSet.cards)) {
+        throw new Error(`Card set "${set}" was not found.`);
+      }
+
+      document.title = selectedSet.title || 'Reusable Flip Cards';
+      row.innerHTML = '';
+      selectedSet.cards.forEach((cardData) => row.appendChild(createCard(cardData)));
+    } catch (error) {
+      showError(error.message || 'Something went wrong loading these flip cards.');
+    }
+  }
+
+  loadCards();
+</script>
+
+</body>
+</html>

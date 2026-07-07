@@ -1,0 +1,31 @@
+{
+  "sets": {
+    "filters": {
+      "title": "Vocabulary flip cards",
+      "cards": [
+        {
+          "front": {
+            "emoji": "🔧",
+            "term": "Active filter",
+            "hint": "Click to flip"
+          },
+          "back": {
+            "label": "Active filter",
+            "definition": "The current set of rules being applied to a set of data and <strong>clearly shown to the user</strong>. It explains how the data is being limited <em>right now</em>."
+          }
+        },
+        {
+          "front": {
+            "emoji": "🫧",
+            "term": "Filter bubble",
+            "hint": "Click to flip"
+          },
+          "back": {
+            "label": "Filter bubble",
+            "definition": "When algorithms mostly show you content that matches what you already like or agree with, and hide other viewpoints or topics, often <strong>without you noticing</strong>."
+          }
+        }
+      ]
+    }
+  }
+}
